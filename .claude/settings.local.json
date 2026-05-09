@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"/home/active-development/Downloads/Multi Agent AI Support Assistant\" && mkdir -p app/agents app/tools app/guardrails app/kb alembic/versions mcp_server tests evals docs scripts)",
+      "Bash(python3.12 --version)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(systemctl is-active *)",
+      "Bash(./scripts/load_pagila.sh)"
+    ],
+    "additionalDirectories": [
+      "/home/active-development/Downloads/Multi Agent AI Support Assistant/app"
+    ]
+  }
+}
