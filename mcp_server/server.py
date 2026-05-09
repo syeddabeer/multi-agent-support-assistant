@@ -15,8 +15,9 @@ from typing import Any
 
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import TextContent, Tool as MCPTool
+from mcp.types import CallToolResult, TextContent, Tool as MCPTool
 
+from app.schemas import ToolError
 from app.tools import TOOLS
 
 EXPOSED = (
@@ -44,12 +45,31 @@ def build_server() -> Server:
         return [_to_mcp_tool(n) for n in EXPOSED]
 
     @server.call_tool()
-    async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
+    async def call_tool(name: str, arguments: dict[str, Any]) -> CallToolResult:
         if name not in EXPOSED:
-            raise ValueError(f"tool not exposed via MCP: {name}")
+            return CallToolResult(
+                content=[
+                    TextContent(
+                        type="text",
+                        text=json.dumps(
+                            {"error": "tool_not_exposed", "detail": f"unknown tool: {name}"}
+                        ),
+                    )
+                ],
+                isError=True,
+            )
+
         conv_id = f"mcp-{uuid.uuid4().hex[:8]}"
         result = TOOLS[name].invoke(arguments or {}, conversation_id=conv_id)
-        return [TextContent(type="text", text=json.dumps(result.model_dump(mode="json")))]
+        payload = json.dumps(result.model_dump(mode="json"))
+        # Tool.invoke() returns a ToolError envelope on failure rather than
+        # raising. Surface that as an MCP error so clients can distinguish
+        # success from failure on the wire.
+        is_error = isinstance(result, ToolError)
+        return CallToolResult(
+            content=[TextContent(type="text", text=payload)],
+            isError=is_error,
+        )
 
     return server
 
