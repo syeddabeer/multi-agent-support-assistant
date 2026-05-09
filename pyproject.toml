@@ -15,6 +15,7 @@ dependencies = [
     "tenacity>=9.0",
     "python-dotenv>=1.0",
     "mcp>=1.0",
+    "rank-bm25>=0.2.2",
 ]
 
 [project.optional-dependencies]
