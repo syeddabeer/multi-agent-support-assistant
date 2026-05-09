@@ -27,6 +27,7 @@ class NextAction(str, Enum):
     NONE = "none"
     ESCALATE = "escalate"
     ASK_FOR_INFO = "ask_for_info"
+    CLARIFY = "clarify"
 
 
 class GuardrailVerdict(str, Enum):

@@ -27,7 +27,15 @@ from app.schemas import (
 
 log = logging.getLogger("orchestrator")
 
-LOW_CONFIDENCE_THRESHOLD = 0.5
+# Triage confidence bands:
+#   conf >= KNOWLEDGE_FALLBACK_THRESHOLD  -> trust the model's chosen agent
+#   CLARIFY_THRESHOLD <= conf < KNOWLEDGE_FALLBACK_THRESHOLD
+#                                         -> route to KnowledgeAgent (graceful degrade)
+#   conf < CLARIFY_THRESHOLD              -> ask the user to rephrase (don't guess)
+KNOWLEDGE_FALLBACK_THRESHOLD = 0.5
+CLARIFY_THRESHOLD = 0.3
+# Back-compat alias used by older imports / tests.
+LOW_CONFIDENCE_THRESHOLD = KNOWLEDGE_FALLBACK_THRESHOLD
 
 
 class Orchestrator:
@@ -92,10 +100,28 @@ class Orchestrator:
             },
         )
 
-        if decision.confidence < LOW_CONFIDENCE_THRESHOLD:
+        if decision.confidence < CLARIFY_THRESHOLD:
+            log.info(
+                "triage_clarify",
+                extra={
+                    "original_intent": decision.intent.value,
+                    "original_agent": decision.selected_agent.value,
+                    "confidence": decision.confidence,
+                },
+            )
+            return self._clarify(req, decision)
+
+        if decision.confidence < KNOWLEDGE_FALLBACK_THRESHOLD:
+            log.info(
+                "triage_fallback_to_knowledge",
+                extra={
+                    "original_intent": decision.intent.value,
+                    "original_agent": decision.selected_agent.value,
+                    "confidence": decision.confidence,
+                },
+            )
             decision.intent = Intent.KNOWLEDGE_QUESTION
             decision.selected_agent = AgentName.KNOWLEDGE
-            log.info("triage_fallback_to_knowledge", extra={"original_confidence": decision.confidence})
 
         agent = self.specialists[decision.selected_agent]
         out = agent.handle(ctx)
@@ -128,6 +154,28 @@ class Orchestrator:
                 verdict=GuardrailVerdict.BLOCK,
                 reasons=list(reasons),
             ),
+        )
+
+    def _clarify(self, req: AgentRequest, decision) -> AgentResponse:
+        """Return a transparent clarification request for very low-confidence triage.
+
+        We deliberately preserve the original ``intent`` and surface
+        ``next_action=CLARIFY`` so the client can see that no specialist was
+        run and the user needs to rephrase.
+        """
+        return AgentResponse(
+            conversation_id=req.conversation_id,
+            intent=decision.intent,
+            selected_agent=AgentName.TRIAGE,
+            answer=(
+                "I'm not sure I understood that. Could you rephrase, or tell me whether "
+                "it's about a film, your subscription, a recent rental, or general support?"
+            ),
+            confidence=round(decision.confidence, 2),
+            tools_used=[],
+            citations=[],
+            next_action=NextAction.CLARIFY,
+            guardrail_result=GuardrailResult(verdict=GuardrailVerdict.PASS),
         )
 
     def _assemble(
