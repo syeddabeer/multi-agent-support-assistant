@@ -14,7 +14,7 @@ from app.agents import (
     TriageAgent,
 )
 from app.guardrails import review_output, screen_input
-from app.guardrails.output import GuardrailResult, GuardrailVerdict
+from app.guardrails.output import GuardrailResult, GuardrailVerdict, redact_pii
 from app.logging_config import conversation_id_var
 from app.schemas import (
     AgentName,
@@ -219,10 +219,10 @@ class Orchestrator:
     @staticmethod
     def _sanitize(answer: str, reasons: list[str]) -> str:
         if "pii_in_answer" in reasons:
-            return (
-                "I noticed something that looked like personal information in my answer "
-                "and removed it. Could you tell me what you'd like to do, in general terms?"
-            )
+            # Redact in place so the surrounding helpful text survives. A
+            # false-positive on a 13-digit order id costs the user a few
+            # characters instead of the entire answer.
+            return redact_pii(answer)
         if "unsupported_certainty_language" in reasons:
             # Soft-rewrite: replace certainty hedges with hedged language.
             return answer.replace("definitely", "likely").replace("guarantee", "expect")

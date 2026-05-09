@@ -55,3 +55,16 @@ def review_output(response: AgentResponse) -> GuardrailResult:
         verdict = GuardrailVerdict.REWRITE
 
     return GuardrailResult(verdict=verdict, reasons=reasons)
+
+
+def redact_pii(answer: str) -> str:
+    """Replace anything matching a PII pattern with ``[REDACTED]`` in place.
+
+    Preferred over wholesale answer replacement: a true positive is sanitized
+    while the surrounding helpful text survives, and a false positive only
+    costs the user a few characters instead of the entire response.
+    """
+    redacted = answer
+    for pattern in _PII_PATTERNS:
+        redacted = pattern.sub("[REDACTED]", redacted)
+    return redacted
