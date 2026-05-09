@@ -13,7 +13,7 @@ through a local MCP server (`pagila-support-mcp`).
 docker compose up -d
 
 # 2. Set up Python
-python3.12 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 

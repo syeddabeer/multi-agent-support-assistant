@@ -121,16 +121,27 @@ def _build_orchestrator(live: bool):
         return RentalHistoryResult(customer_id=args.customer_id, rentals=rentals.get(args.customer_id, []))
 
     def search_kb(args):
+        q = args.query.lower()
+        all_articles = [
+            KnowledgeArticle(
+                article_id="payment_methods",
+                title="Updating your payment method",
+                snippet="You can update the credit card on file from Account → Billing.",
+                source="kb://payment_methods",
+            ),
+            KnowledgeArticle(
+                article_id="password_reset",
+                title="Resetting your password",
+                snippet="Use the Forgot password link on the sign-in page. A reset link is sent to your email.",
+                source="kb://password_reset",
+            ),
+        ]
+        matches = [a for a in all_articles if any(
+            w in (a.title + " " + a.snippet).lower() for w in q.split()
+        )]
         return KnowledgeSearchResult(
             query=args.query,
-            articles=[
-                KnowledgeArticle(
-                    article_id="payment_methods",
-                    title="Updating your payment method",
-                    snippet="You can update the credit card on file from Account → Billing.",
-                    source="kb://payment_methods",
-                )
-            ],
+            articles=matches or all_articles[:1],
         )
 
     registry.get_tool("search_film_catalog").handler = search_films

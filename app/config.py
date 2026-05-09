@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     database_url: str = Field(default="postgresql+psycopg://pagila:pagila@localhost:5432/pagila")
     openai_api_key: str = Field(default="")
-    openai_model: str = Field(default="gpt-4o-mini")
+    openai_model: str = Field(default="gpt-5.4-mini")
     log_level: str = Field(default="INFO")
     llm_timeout_seconds: float = Field(default=20.0)
     llm_max_retries: int = Field(default=2)
