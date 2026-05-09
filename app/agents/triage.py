@@ -80,6 +80,13 @@ class TriageAgent:
         # intent but the wrong agent label. We trust the intent here.
         decision.selected_agent = _INTENT_TO_AGENT[decision.intent]
 
+        # Map unknown intent to knowledge_question fallback
+        if decision.intent == Intent.UNKNOWN:
+            decision.intent = Intent.KNOWLEDGE_QUESTION
+            decision.selected_agent = AgentName.KNOWLEDGE
+            decision.confidence = min(decision.confidence, 0.4)
+            log.info("triage_unknown_mapped_to_knowledge")
+
         if decision.confidence < CONFIDENCE_FALLBACK:
             log.info("triage_low_confidence", extra={"confidence": decision.confidence})
         return decision

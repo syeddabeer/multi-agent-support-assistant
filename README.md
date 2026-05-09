@@ -33,8 +33,10 @@ Then:
 ```bash
 curl -s localhost:8000/agent/respond \
   -H 'content-type: application/json' \
-  -d '{"customer_id": 1, "conversation_id": "conv_001", "message": "Is Alien available for streaming?"}' | jq
+  -d '{"customer_id": 1, "conversation_id": "conv_001", "message": "Is Alien available for streaming?"}'
 ```
+
+(Pipe to `| jq` if you have it installed for pretty output.)
 
 ## Tests and evals
 

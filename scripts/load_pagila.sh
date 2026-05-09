@@ -18,3 +18,9 @@ if [ ! -f pagila-data.sql ]; then
 fi
 
 echo "Pagila SQL files ready in $(pwd)"
+
+echo "Loading into database..."
+docker compose exec -T db psql -U postgres -c "CREATE DATABASE pagila;" 2>/dev/null || true
+docker compose exec -T db psql -U postgres -d pagila < pagila-schema.sql
+docker compose exec -T db psql -U postgres -d pagila < pagila-data.sql
+echo "Done."

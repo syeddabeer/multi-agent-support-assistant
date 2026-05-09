@@ -45,7 +45,7 @@ def complete_text(system: str, user: str, *, temperature: float = 0.2, max_token
     resp = _client().chat.completions.create(
         model=settings.openai_model,
         temperature=temperature,
-        max_tokens=max_tokens,
+        max_completion_tokens=max_tokens,
         messages=[
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -88,9 +88,16 @@ def complete_structured(
         resp = _client().chat.completions.create(
             model=settings.openai_model,
             temperature=temperature,
-            max_tokens=max_tokens,
+            max_completion_tokens=max_tokens,
             messages=messages,
-            response_format={"type": "json_object"},
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema.__name__,
+                    "schema": schema.model_json_schema(),
+                    # "strict": True
+                },
+            },
         )
         raw = resp.choices[0].message.content or "{}"
         try:
