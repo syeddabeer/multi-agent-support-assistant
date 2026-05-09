@@ -92,7 +92,7 @@ class Tool:
                     status=status,
                     latency_ms=int((time.perf_counter() - started) * 1000),
                     error=error,
-                    args=raw_args,
+                    tool_args=raw_args,
                 ).model_dump(),
             )
             return ToolError(error="internal_error", detail=str(exc))
@@ -104,7 +104,7 @@ class Tool:
                 tool_name=self.name,
                 status=status,
                 latency_ms=int((time.perf_counter() - started) * 1000),
-                args=raw_args,
+                tool_args=raw_args,
             ).model_dump(),
         )
         return result
