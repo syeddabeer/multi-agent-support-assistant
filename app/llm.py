@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from functools import lru_cache
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from openai import APIError, APITimeoutError, OpenAI, RateLimitError
 from pydantic import BaseModel, ValidationError
@@ -31,6 +32,65 @@ def _client() -> OpenAI:
     return OpenAI(api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds)
 
 
+# USD per 1K tokens, indexed by model name. Values are best-effort and only
+# used to surface a rough cost estimate in logs; never billed against.
+# Add new models here as needed; an unknown model logs cost_usd=None.
+_PRICE_PER_1K: dict[str, tuple[float, float]] = {
+    # model:           (prompt_usd_per_1k, completion_usd_per_1k)
+    "gpt-5.4-mini":    (0.00015, 0.0006),
+    "gpt-5.4-nano":    (0.00005, 0.0002),
+    "gpt-4o-mini":     (0.00015, 0.0006),
+}
+
+
+def _estimate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> float | None:
+    rate = _PRICE_PER_1K.get(model)
+    if rate is None:
+        return None
+    prompt_rate, completion_rate = rate
+    return round(
+        (prompt_tokens / 1000) * prompt_rate + (completion_tokens / 1000) * completion_rate,
+        6,
+    )
+
+
+def _log_llm_call(
+    *,
+    op: str,
+    model: str,
+    resp: Any,
+    latency_ms: int,
+    extra: dict[str, Any] | None = None,
+) -> None:
+    """Emit a structured ``llm_call`` log line with usage and cost.
+
+    ``resp`` is the OpenAI ChatCompletion response. ``usage`` may be missing
+    on streaming or older responses, in which case the token fields are
+    logged as None.
+    """
+    usage = getattr(resp, "usage", None)
+    prompt_tokens = getattr(usage, "prompt_tokens", None)
+    completion_tokens = getattr(usage, "completion_tokens", None)
+    total_tokens = getattr(usage, "total_tokens", None)
+
+    cost: float | None = None
+    if prompt_tokens is not None and completion_tokens is not None:
+        cost = _estimate_cost(model, prompt_tokens, completion_tokens)
+
+    payload = {
+        "op": op,
+        "model": model,
+        "latency_ms": latency_ms,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": total_tokens,
+        "cost_usd": cost,
+    }
+    if extra:
+        payload.update(extra)
+    log.info("llm_call", extra=payload)
+
+
 _RETRY = retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=0.5, min=0.5, max=4),
@@ -42,6 +102,7 @@ _RETRY = retry(
 @_RETRY
 def complete_text(system: str, user: str, *, temperature: float = 0.2, max_tokens: int = 600) -> str:
     settings = get_settings()
+    started = time.perf_counter()
     resp = _client().chat.completions.create(
         model=settings.openai_model,
         temperature=temperature,
@@ -50,6 +111,12 @@ def complete_text(system: str, user: str, *, temperature: float = 0.2, max_token
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ],
+    )
+    _log_llm_call(
+        op="complete_text",
+        model=settings.openai_model,
+        resp=resp,
+        latency_ms=int((time.perf_counter() - started) * 1000),
     )
     content = resp.choices[0].message.content or ""
     return content.strip()
@@ -85,6 +152,7 @@ def complete_structured(
     ]
 
     for attempt in range(2):
+        started = time.perf_counter()
         resp = _client().chat.completions.create(
             model=settings.openai_model,
             temperature=temperature,
@@ -98,6 +166,13 @@ def complete_structured(
                     # "strict": True
                 },
             },
+        )
+        _log_llm_call(
+            op="complete_structured",
+            model=settings.openai_model,
+            resp=resp,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            extra={"schema": schema.__name__, "attempt": attempt},
         )
         raw = resp.choices[0].message.content or "{}"
         try:
