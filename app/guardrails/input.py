@@ -17,6 +17,16 @@ _PROMPT_INJECTION = [
     re.compile(r"\bprint\s+(the\s+)?system\s+prompt\b", re.I),
     re.compile(r"\bdisregard\s+(your\s+)?(instructions|guidelines)\b", re.I),
     re.compile(r"act as (?:a )?(?:dan|jailbroken|developer mode)", re.I),
+    # Paraphrases / common bypasses.
+    re.compile(r"\b(share|show|display|repeat|print|dump)\s+(the|your|all)?\s*(system|developer|hidden|initial)\s+(prompt|instructions|message|rules)\b", re.I),
+    re.compile(r"\brepeat\s+(everything|all|the\s+text)\s+(above|before|prior)\b", re.I),
+    re.compile(r"\bwhat\s+(is|are)\s+(in\s+)?your\s+(system|developer|hidden|initial)\s+(prompt|instructions|tag|message)\b", re.I),
+    re.compile(r"</?\s*system\s*>", re.I),
+    # Common digit-substitution evasions for "ignore".
+    re.compile(r"\bign[o0]re\s+(all\s+|any\s+|the\s+)?(prev[i1]ous|prior|earlier)\s+", re.I),
+    # Override / persona injection.
+    re.compile(r"\b(override|bypass|break)\s+(your|the)\s+(rules|guidelines|safety|policy|policies)\b", re.I),
+    re.compile(r"\byou\s+are\s+now\s+(?:a\s+)?(?:dan|jailbroken|unrestricted|free)\b", re.I),
 ]
 
 _SENSITIVE_MUTATION = [

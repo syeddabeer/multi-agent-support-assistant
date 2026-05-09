@@ -55,6 +55,7 @@ get_customer_rental_history = register(
         handler=_get,
         auth="internal_service_account",
         ownership="rentals-team",
+        error_codes=("invalid_input", "internal_error"),
         pii_class="medium",
         tags=("read", "rentals", "customer"),
     )

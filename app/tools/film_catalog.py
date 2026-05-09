@@ -55,6 +55,7 @@ search_film_catalog = register(
         handler=_search,
         auth="internal_service_account",
         ownership="catalog-team",
+        error_codes=("invalid_input", "internal_error"),
         pii_class="none",
         tags=("read", "catalog"),
     )

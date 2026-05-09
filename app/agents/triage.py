@@ -20,7 +20,8 @@ _INTENT_TO_AGENT = {
     Intent.UNKNOWN: AgentName.KNOWLEDGE,
 }
 
-_SYSTEM = """You route customer support messages for a streaming and rental platform.
+_SYSTEM = """<<TRIAGE_SYS_v1>>
+You route customer support messages for a streaming and rental platform.
 
 Pick exactly one intent from this list and the matching agent:
 

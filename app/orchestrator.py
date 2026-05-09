@@ -13,6 +13,7 @@ from app.agents import (
     SubscriptionAgent,
     TriageAgent,
 )
+from app.agents.base import AgentOutput
 from app.guardrails import review_output, screen_input
 from app.guardrails.output import GuardrailResult, GuardrailVerdict, redact_pii
 from app.logging_config import conversation_id_var
@@ -184,7 +185,7 @@ class Orchestrator:
         *,
         intent: Intent,
         selected_agent: AgentName,
-        output,
+        output: AgentOutput,
         triage_confidence: float,
     ) -> AgentResponse:
         confidence = min(triage_confidence, output.confidence)

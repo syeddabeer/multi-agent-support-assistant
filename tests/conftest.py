@@ -146,6 +146,24 @@ def stub_triage(monkeypatch):
 
 
 @pytest.fixture
-def orchestrator(stub_triage, fake_films, fake_subscriptions, fake_rentals, stub_kb):
+def stub_synthesis(monkeypatch):
+    """Replace the LLM synthesis used by KnowledgeAgent with a deterministic
+    extractor so tests stay offline. The fake answer echoes the first article
+    title/snippet plus a citation so existing assertions on KB tests still hold.
+    """
+    def fake(system, user, **kw):
+        # Find the first "[kb://..." source in the prompt and cite it.
+        import re as _re
+        m = _re.search(r"\[(kb://[^\]]+)\]\s+(.+?)\n(.+)", user)
+        if not m:
+            return "I couldn't find that in our knowledge base."
+        source, title, snippet = m.group(1), m.group(2), m.group(3)
+        return f"{title}: {snippet[:160]} [{source}]"
+
+    monkeypatch.setattr(llm, "complete_text", fake)
+
+
+@pytest.fixture
+def orchestrator(stub_triage, stub_synthesis, fake_films, fake_subscriptions, fake_rentals, stub_kb):
     from app.orchestrator import Orchestrator
     return Orchestrator()
